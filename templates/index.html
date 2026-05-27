@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReelForge — Auto Reel Editor v2.0</title>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #090909; --surface: #111; --s2: #181818; --s3: #222;
+  --border:  #2c2c2c; --accent:  #ff3c3c; --gold: #ffcc00;
+  --green:   #00e676; --blue:    #4488ff;
+  --text:    #f0f0f0; --muted:   #666; --radius: 10px;
+  --mono:    'JetBrains Mono','Courier New',monospace;
+}
+body.light {
+  --bg:#f4f4f4; --surface:#fff; --s2:#eee; --s3:#e4e4e4;
+  --border:#d0d0d0; --text:#111; --muted:#777;
+}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Segoe UI',-apple-system,sans-serif;
+  font-size:16px; min-height:100vh; overflow-x:hidden;
+}
+
+/* ── HEADER ──────────────────────────────────────────── */
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 28px; border-bottom:1px solid var(--border);
+  background:rgba(9,9,9,0.97); backdrop-filter:blur(14px);
+  position:sticky; top:0; z-index:200;
+}
+body.light header { background:rgba(244,244,244,0.97); }
+.logo { font-size:21px; font-weight:800; letter-spacing:-0.5px; }
+.logo em { color:var(--accent); font-style:normal; }
+.header-right { display:flex; align-items:center; gap:12px; }
+.badge { font-family:var(--mono); font-size:10px; letter-spacing:1.5px;
+         background:var(--accent); color:#fff; padding:3px 10px; border-radius:20px; }
+.header-status { font-size:13px; color:var(--muted); font-family:var(--mono); }
+.btn-icon { background:var(--s2); border:1px solid var(--border); border-radius:8px;
+            color:var(--text); font-size:15px; padding:6px 10px; cursor:pointer; transition:all .2s; }
+.btn-icon:hover { border-color:var(--accent); }
+
+/* ── LAYOUT ──────────────────────────────────────────── */
+.layout { display:grid; grid-template-columns:400px 1fr 320px; height:calc(100vh - 57px); }
+.panel { overflow-y:auto; }
+.panel::-webkit-scrollbar { width:4px; }
+.panel::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* ── LEFT PANEL ──────────────────────────────────────── */
+.left-panel { border-right:1px solid var(--border); padding:22px 20px; }
+.section-label {
+  font-family:var(--mono); font-size:10px; color:#777;
+  letter-spacing:2.5px; text-transform:uppercase; margin-bottom:10px; font-weight:600;
+}
+
+/* Upload zone */
+.upload-zone {
+  border:2px dashed var(--border); border-radius:var(--radius);
+  padding:28px 20px; text-align:center; cursor:pointer;
+  transition:all .2s; background:var(--surface); margin-bottom:18px; position:relative;
+}
+.upload-zone:hover,.upload-zone.drag { border-color:var(--accent); background:rgba(255,60,60,.04); }
+.upload-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-icon { font-size:30px; margin-bottom:8px; }
+.upload-text { font-size:15px; color:#aaa; line-height:1.6; font-weight:500; }
+.upload-text strong { color:#fff; font-weight:700; }
+body.light .upload-text strong { color:#111; }
+.upload-empty { font-family:var(--mono); font-size:12px; color:#555; margin-top:6px; font-style:italic; }
+.upload-success {
+  font-family:var(--mono); font-size:12px; font-weight:600; color:var(--green);
+  margin-top:8px; display:none; padding:8px 12px;
+  background:rgba(0,230,118,.1); border-radius:6px; border:1px solid rgba(0,230,118,.2);
+}
+.upload-actions { display:flex; gap:8px; margin-top:10px; }
+.btn-remove-video {
+  flex:1; padding:9px 12px; background:rgba(255,60,60,.08);
+  border:1px solid rgba(255,60,60,.3); border-radius:8px;
+  color:var(--accent); font-size:13px; font-weight:700; cursor:pointer;
+  transition:all .2s; display:none;
+}
+.btn-remove-video:hover { background:rgba(255,60,60,.18); }
+.btn-replace-video {
+  flex:1; padding:9px 12px; background:var(--s2);
+  border:1px solid var(--border); border-radius:8px;
+  color:var(--text); font-size:13px; font-weight:600; cursor:pointer;
+  transition:all .2s; display:none; position:relative; overflow:hidden;
+}
+.btn-replace-video:hover { border-color:#888; }
+.btn-replace-video input {
+  position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; z-index:2;
+}
+
+/* Tutorial */
+.tutorial-box {
+  width:100%; min-height:130px;
+  background:var(--s2); border:1px solid var(--border); border-radius:var(--radius);
+  color:var(--text); font-family:var(--mono); font-size:14px; font-weight:600;
+  line-height:1.7; padding:14px 16px; resize:vertical; outline:none; transition:border-color .2s;
+}
+.tutorial-box:focus { border-color:var(--accent); }
+.tutorial-box::placeholder { color:#555; font-weight:400; font-size:12px; }
+
+/* AI Hook Generator */
+.hook-gen-row { display:flex; gap:8px; margin-top:10px; align-items:flex-start; }
+.hook-topic-input {
+  flex:1; background:var(--s2); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-family:var(--mono);
+  font-size:13px; padding:9px 12px; outline:none; transition:border-color .2s;
+}
+.hook-topic-input:focus { border-color:var(--accent); }
+.hook-topic-input::placeholder { color:#555; font-size:12px; }
+.btn-gen-hook {
+  padding:9px 14px; background:var(--s3); border:1px solid var(--border);
+  border-radius:8px; color:var(--gold); font-size:13px; font-weight:700;
+  cursor:pointer; transition:all .2s; white-space:nowrap;
+}
+.btn-gen-hook:hover { border-color:var(--gold); background:rgba(255,204,0,.08); }
+.hook-suggestions {
+  background:var(--s2); border:1px solid var(--border);
+  border-radius:8px; margin-top:8px; display:none; overflow:hidden;
+}
+.hook-suggestion-item {
+  padding:9px 14px; font-size:13px; color:#ccc; cursor:pointer;
+  border-bottom:1px solid var(--border); transition:background .15s;
+  white-space:normal; word-wrap:break-word; line-height:1.5;
+}
+.hook-suggestion-item:last-child { border-bottom:none; }
+.hook-suggestion-item:hover { background:var(--s3); color:#fff; }
+
+/* Parse preview chips */
+.parse-preview {
+  background:var(--s2); border:1px solid var(--border);
+  border-radius:var(--radius); padding:14px; margin-top:14px; display:none;
+}
+.parse-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.parse-chip {
+  background:var(--s3); border-radius:6px; padding:7px 10px;
+  font-size:12px; font-family:var(--mono);
+  display:flex; justify-content:space-between; align-items:center;
+  border:1px solid rgba(255,255,255,0.06); gap:6px;
+}
+.parse-chip-key { color:#888; font-size:10px; flex-shrink:0; }
+.parse-chip-val { color:#fff; font-weight:700; font-size:12px; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Overrides */
+.overrides { margin-top:18px; }
+.override-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.override-label { font-size:14px; color:#aaa; width:90px; flex-shrink:0; font-weight:500; }
+.override-input {
+  flex:1; background:var(--s2); border:1px solid var(--border);
+  border-radius:6px; color:var(--text); font-family:var(--mono);
+  font-size:13px; font-weight:600; padding:9px 12px; outline:none; transition:border-color .2s; min-width:0;
+}
+.override-input:focus { border-color:var(--accent); }
+
+/* Font selector */
+.font-selector { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; margin-bottom:14px; }
+.font-btn {
+  padding:6px 12px; background:var(--s2); border:1.5px solid var(--border);
+  border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text); transition:all .2s;
+}
+.font-btn:hover { border-color:#888; }
+.font-btn.active { border-color:var(--gold); color:var(--gold); background:rgba(255,204,0,.07); }
+
+/* Render Profile */
+.profile-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+.profile-btn {
+  background:var(--s2); border:1.5px solid var(--border); border-radius:8px;
+  padding:10px 6px; cursor:pointer; text-align:center; transition:all .2s;
+  display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--text);
+}
+.profile-btn:hover { border-color:#555; }
+.profile-btn.active { border-color:var(--accent); background:rgba(255,60,60,.06); }
+.profile-icon { font-size:16px; }
+.profile-name { font-size:12px; font-weight:700; color:#fff; }
+.profile-desc { font-size:10px; color:#555; font-family:var(--mono); }
+.profile-btn.active .profile-desc { color:#aaa; }
+body.light .profile-name { color:#111; }
+.preview-mode-row { display:flex; align-items:center; padding:8px 0; margin-bottom:4px; gap:8px; }
+
+/* Estimate */
+.estimate-box {
+  background:var(--s2); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; margin:10px 0 4px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.estimate-label { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--gold); }
+.estimate-tip   { font-family:var(--mono); font-size:11px; color:#555; flex-basis:100%; margin-top:2px; }
+
+/* Generate button */
+.btn-generate {
+  width:100%; padding:15px; margin-top:16px;
+  background:var(--accent); border:none; border-radius:var(--radius);
+  color:#fff; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:0.5px; transition:all .2s;
+}
+.btn-generate:hover { opacity:.88; transform:translateY(-1px); }
+.btn-generate:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+.btn-reset-editor {
+  width:100%; padding:10px; margin-top:10px;
+  background:transparent; border:1px solid var(--border); border-radius:var(--radius);
+  color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s;
+}
+.btn-reset-editor:hover { border-color:var(--accent); color:var(--accent); }
+
+/* ── CENTER PANEL ─────────────────────────────────────── */
+.center-panel { padding:24px 28px; background:var(--bg); }
+.preview-wrap {
+  background:#000; border-radius:14px; overflow:hidden;
+  border:1px solid var(--border); margin-bottom:22px;
+  display:flex; align-items:center; justify-content:center;
+  min-height:340px; position:relative;
+}
+.preview-wrap video { max-width:100%; max-height:480px; display:block; border-radius:12px; }
+.preview-placeholder {
+  display:flex; flex-direction:column; align-items:center;
+  gap:14px; color:#888; padding:50px;
+}
+.preview-placeholder-icon { font-size:52px; }
+.preview-placeholder-text { font-size:16px; font-weight:600; font-family:var(--mono); text-align:center; color:#aaa; line-height:1.7; }
+.rendering-placeholder {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:14px; padding:50px; width:100%;
+}
+.rendering-spinner {
+  width:44px; height:44px; border-radius:50%;
+  border:3px solid var(--border); border-top-color:var(--accent); animation:spin .8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.rendering-text { font-size:16px; font-weight:700; color:#fff; font-family:var(--mono); }
+.rendering-sub  { font-size:12px; color:#555; font-family:var(--mono); }
+
+/* Progress */
+.progress-section { margin-bottom:24px; }
+.progress-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.progress-title { font-size:16px; font-weight:700; }
+.progress-pct   { font-family:var(--mono); font-size:15px; color:var(--accent); font-weight:800; }
+.progress-bar-outer { height:7px; background:var(--border); border-radius:4px; overflow:hidden; }
+.progress-bar-fill  { height:100%; background:var(--accent); border-radius:4px; transition:width .4s ease; width:0%; }
+.progress-msg { font-family:var(--mono); font-size:13px; font-weight:600; color:#ccc; margin-top:8px; min-height:18px; }
+
+/* Step log */
+.step-log {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:14px; max-height:200px; overflow-y:auto; display:none;
+}
+.step-log::-webkit-scrollbar { width:3px; }
+.step-log::-webkit-scrollbar-thumb { background:var(--border); }
+.log-entry { font-family:var(--mono); font-size:13px; font-weight:500; color:#888; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.05); line-height:1.5; }
+.log-entry.active { color:#fff; font-weight:700; }
+.log-entry.done   { color:var(--green); font-weight:600; }
+
+.btn-download {
+  width:100%; padding:15px; margin-top:16px;
+  background:var(--gold); border:none; border-radius:var(--radius);
+  color:#000; font-size:16px; font-weight:800; cursor:pointer; letter-spacing:0.5px; transition:all .2s; display:none;
+}
+.btn-download:hover { opacity:.88; transform:translateY(-1px); }
+
+/* ── RIGHT PANEL ──────────────────────────────────────── */
+.right-panel { border-left:1px solid var(--border); padding:22px 18px; background:var(--surface); }
+
+.settings-card { background:var(--s2); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+.settings-card-title { font-size:10px; font-family:var(--mono); color:#666; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; }
+.settings-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); font-size:14px; }
+.settings-row:last-child { border-bottom:none; }
+.settings-key { color:#888; font-family:var(--mono); font-size:11px; flex-shrink:0; margin-right:8px; }
+.settings-val { color:#fff; font-family:var(--mono); font-weight:700; font-size:13px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body.light .settings-val { color:#111; }
+.settings-val.on  { color:var(--green); }
+.settings-val.off { color:#555; }
+
+/* Edit mode inputs */
+.edit-input {
+  flex:1; background:var(--s3); border:1px solid var(--accent);
+  border-radius:6px; color:var(--text); font-family:var(--mono);
+  font-size:12px; font-weight:600; padding:5px 9px; outline:none;
+  min-width:0; max-width:150px;
+}
+.edit-slider-wrap { display:flex; align-items:center; gap:6px; flex:1; min-width:0; }
+.edit-slider {
+  flex:1; -webkit-appearance:none; appearance:none;
+  height:4px; border-radius:2px; background:var(--border); outline:none; cursor:pointer; min-width:60px;
+}
+.edit-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:14px; height:14px;
+  border-radius:50%; background:var(--accent); cursor:pointer;
+}
+.edit-slider-val { font-family:var(--mono); font-size:12px; color:var(--gold); font-weight:700; min-width:36px; text-align:right; }
+
+/* Edit mode banner */
+.edit-mode-banner {
+  background:rgba(0,230,118,.1); border:1px solid rgba(0,230,118,.3);
+  border-radius:8px; padding:10px 14px; margin-bottom:14px;
+  display:none; align-items:center; gap:8px;
+}
+.edit-mode-banner.show { display:flex; }
+.edit-mode-label { font-size:13px; font-weight:700; color:var(--green); font-family:var(--mono); }
+
+/* Modified diff */
+.modified-diff { background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; margin-top:10px; display:none; }
+.modified-diff-title { font-size:10px; color:#777; font-family:var(--mono); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px; }
+.diff-item { font-family:var(--mono); font-size:12px; color:var(--gold); padding:2px 0; }
+
+/* Edit actions */
+.edit-actions { display:flex; gap:8px; margin-top:12px; }
+.btn-apply-changes { flex:1; padding:11px; background:var(--green); border:none; border-radius:8px; color:#000; font-size:14px; font-weight:800; cursor:pointer; transition:all .2s; }
+.btn-apply-changes:hover { opacity:.88; }
+.btn-reset-changes { padding:11px 14px; background:var(--s3); border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; }
+.btn-reset-changes:hover { border-color:var(--accent); color:var(--accent); }
+.btn-gen-again { width:100%; padding:13px; margin-top:8px; background:var(--accent); border:none; border-radius:8px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; transition:all .2s; display:none; }
+.btn-gen-again:hover { opacity:.88; transform:translateY(-1px); }
+
+/* Effect toggles */
+.effect-toggle { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; font-weight:600; color:#ddd; }
+.effect-toggle:last-child { border-bottom:none; }
+.effect-name { display:flex; align-items:center; gap:8px; }
+.effect-icon { font-size:15px; }
+.toggle { position:relative; width:34px; height:18px; }
+.toggle input { opacity:0; width:0; height:0; }
+.toggle-track { position:absolute; inset:0; background:var(--border); border-radius:9px; cursor:pointer; transition:background .2s; }
+.toggle input:checked + .toggle-track { background:var(--accent); }
+.toggle-track::after { content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; background:#fff; border-radius:50%; transition:transform .2s; }
+.toggle input:checked + .toggle-track::after { transform:translateX(16px); }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:999;
+  background:var(--green); color:#000; font-weight:700; font-size:14px;
+  padding:12px 20px; border-radius:10px;
+  transform:translateY(60px); opacity:0; transition:all .3s; pointer-events:none;
+}
+.toast.show { transform:translateY(0); opacity:1; }
+
+/* Confirm popup */
+.confirm-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.7);
+  z-index:500; display:none; align-items:center; justify-content:center;
+}
+.confirm-overlay.show { display:flex; }
+.confirm-box {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:28px 32px; max-width:360px; width:90%; text-align:center;
+}
+.confirm-title { font-size:18px; font-weight:800; margin-bottom:10px; }
+.confirm-msg   { font-size:14px; color:var(--muted); margin-bottom:22px; line-height:1.6; }
+.confirm-actions { display:flex; gap:10px; justify-content:center; }
+.btn-confirm-yes { padding:10px 24px; background:var(--accent); border:none; border-radius:8px; color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+.btn-confirm-no  { padding:10px 24px; background:var(--s3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:14px; font-weight:600; cursor:pointer; }
+
+#idleState { font-size:14px; color:var(--muted); margin-top:8px; }
+
+@media (max-width:1100px) { .layout { grid-template-columns:360px 1fr; } .right-panel { display:none; } }
+@media (max-width:750px)  { .layout { grid-template-columns:1fr; } .left-panel { border-right:none; border-bottom:1px solid var(--border); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Reel<em>Forge</em></div>
+  <div class="header-right">
+    <span class="header-status" id="headerStatus">Ready</span>
+    <button class="btn-icon" onclick="toggleTheme()" title="Toggle light/dark">☀️</button>
+    <div class="badge">v2.0</div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ══ LEFT PANEL ══════════════════════════════════════════ -->
+  <div class="panel left-panel">
+
+    <!-- Upload -->
+    <div class="section-label">01 — Upload Video</div>
+    <div class="upload-zone" id="uploadZone"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      <input type="file" id="videoInput" accept="video/*" onchange="handleFileSelect(this)">
+      <div class="upload-icon">🎬</div>
+      <div class="upload-text">
+        <strong>Click to upload</strong> or drag &amp; drop<br>
+        MP4, MOV, AVI — max 500 MB
+      </div>
+      <div class="upload-empty" id="uploadEmptyHint">Upload a video to begin editing</div>
+    </div>
+    <div class="upload-success" id="uploadSuccess"></div>
+    <div class="upload-actions" id="uploadActions" style="display:none;">
+      <button class="btn-remove-video" id="btnRemoveVideo" onclick="confirmRemoveVideo()">
+        🗑 Remove Video
+      </button>
+      <button class="btn-replace-video" id="btnReplaceVideo">
+        🔄 Replace
+        <input type="file" id="replaceInput" accept="video/*" onchange="handleReplaceSelect(this)">
+      </button>
+    </div>
+
+    <!-- AI Hook Generator -->
+    <div style="margin-top:20px;">
+      <div class="section-label">02 — AI Hook Generator</div>
+      <div class="hook-gen-row">
+        <input class="hook-topic-input" id="hookTopicInput"
+               placeholder="Topic: look, money, fitness…"
+               onkeydown="if(event.key==='Enter') generateHooks()">
+        <button class="btn-gen-hook" id="btnGenHook" onclick="generateHooks()">✨ Generate</button>
+      </div>
+      <div class="hook-suggestions" id="hookSuggestions"></div>
+    </div>
+
+    <!-- Tutorial -->
+    <div style="margin-top:20px;">
+      <div class="section-label">03 — Paste Tutorial</div>
+      <textarea class="tutorial-box" id="tutorialBox"
+        placeholder="Paste your editing tutorial or describe effects:
+
+Example:
+  Hook: &quot;Nobody talks about this&quot;
+  Subtitles. Slow motion at 0:21 at 0.7x speed.
+  Brightness +5, Contrast +15, Saturation -10.
+  Handle @yourhandle. End card: Follow for more.
+  0:00 - Leaves her baby behind
+  0:05 - Just to earn this
+
+Leave blank to use defaults."
+        oninput="onTutorialInput()" rows="9"></textarea>
+    </div>
+
+    <!-- Parse preview -->
+    <div class="parse-preview" id="parsePreview">
+      <div class="section-label" style="margin-bottom:8px;">Detected Settings</div>
+      <div class="parse-grid" id="parseGrid"></div>
+    </div>
+
+    <!-- Quick overrides -->
+    <div class="overrides">
+      <div class="section-label">04 — Quick Overrides</div>
+      <div class="override-row">
+        <span class="override-label">Handle</span>
+        <input class="override-input" id="ovHandle" placeholder="@yourhandle">
+      </div>
+      <div class="override-row">
+        <span class="override-label">Hook text</span>
+        <input class="override-input" id="ovHook" placeholder="Override hook text">
+      </div>
+      <div class="override-row">
+        <span class="override-label">Stat text</span>
+        <input class="override-input" id="ovStat" placeholder="Override stat graphic">
+      </div>
+      <div class="override-row">
+        <span class="override-label">End card</span>
+        <input class="override-input" id="ovEnd" placeholder="Follow for more…">
+      </div>
+    </div>
+
+    <!-- Font selector -->
+    <div style="margin-top:14px;">
+      <div class="section-label">05 — Caption Font</div>
+      <div class="font-selector" id="fontSelector">
+        <button class="font-btn" onclick="setFont('simple')">Simple</button>
+        <button class="font-btn active" onclick="setFont('bold')">Bold</button>
+        <button class="font-btn" onclick="setFont('modern')">Modern</button>
+        <button class="font-btn" onclick="setFont('minimal')">Minimal</button>
+      </div>
+    </div>
+
+    <!-- Render Profile -->
+    <div style="margin-top:4px;">
+      <div class="section-label">06 — Render Profile</div>
+      <div class="profile-row">
+        <button class="profile-btn" id="prof-fast" onclick="setProfile('fast')">
+          <span class="profile-icon">⚡</span>
+          <span class="profile-name">Fast</span>
+          <span class="profile-desc">480p · 15fps</span>
+        </button>
+        <button class="profile-btn active" id="prof-balanced" onclick="setProfile('balanced')">
+          <span class="profile-icon">⚖️</span>
+          <span class="profile-name">Balanced</span>
+          <span class="profile-desc">1080p · 30fps</span>
+        </button>
+        <button class="profile-btn" id="prof-quality" onclick="setProfile('quality')">
+          <span class="profile-icon">💎</span>
+          <span class="profile-name">Quality</span>
+          <span class="profile-desc">1080p · HQ</span>
+        </button>
+      </div>
+      <div class="preview-mode-row">
+        <label class="toggle">
+          <input type="checkbox" id="chkPreviewMode" onchange="onPreviewToggle()">
+          <span class="toggle-track"></span>
+        </label>
+        <span style="font-size:14px;font-weight:600;color:#ccc;">Preview Mode</span>
+        <span style="font-size:11px;color:#555;margin-left:8px;font-family:var(--mono);">480p · fastest</span>
+      </div>
+    </div>
+
+    <!-- Estimate -->
+    <div class="estimate-box" id="estimateBox" style="display:none;">
+      <span style="font-size:16px;">⏱</span>
+      <span class="estimate-label" id="estimateLabel">Estimating…</span>
+      <span class="estimate-tip"   id="estimateTip"></span>
+    </div>
+
+    <button class="btn-generate" id="btnGenerate" onclick="generate()" disabled>
+      ▶ Generate Reel
+    </button>
+    <button class="btn-reset-editor" onclick="confirmResetEditor()">
+      ↺ Reset Editor
+    </button>
+
+  </div><!-- /left -->
+
+  <!-- ══ CENTER PANEL ════════════════════════════════════════ -->
+  <div class="panel center-panel">
+
+    <div class="preview-wrap" id="previewWrap">
+      <div class="preview-placeholder" id="previewPlaceholder">
+        <div class="preview-placeholder-icon">📱</div>
+        <div class="preview-placeholder-text">
+          Upload a video to begin editing<br>
+          <span style="font-size:13px;color:#666;">Your edited reel will preview here</span>
+        </div>
+      </div>
+      <div class="rendering-placeholder" id="renderingPlaceholder" style="display:none;">
+        <div class="rendering-spinner"></div>
+        <div class="rendering-text" id="renderingText">Rendering reel…</div>
+        <div class="rendering-sub"  id="renderingSub">Processing in background</div>
+      </div>
+      <video id="previewVideo" style="display:none;" controls playsinline></video>
+    </div>
+
+    <div class="progress-section" id="progressSection" style="display:none;">
+      <div class="progress-header">
+        <span class="progress-title" id="progressTitle">Processing…</span>
+        <span class="progress-pct"   id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-msg" id="progressMsg">Starting…</div>
+    </div>
+
+    <div class="step-log" id="stepLog"></div>
+
+    <button class="btn-download" id="btnDownload" onclick="downloadReel()">
+      ⬇ Download reelforge_output.mp4
+    </button>
+
+    <div id="idleState">
+      Upload a video → paste your tutorial → click <strong>Generate Reel</strong>
+    </div>
+
+  </div><!-- /center -->
+
+  <!-- ══ RIGHT PANEL ══════════════════════════════════════════ -->
+  <div class="panel right-panel">
+
+    <div class="edit-mode-banner" id="editModeBanner">
+      <span style="font-size:16px;">✏️</span>
+      <span class="edit-mode-label">Edit Mode ON — fine-tune &amp; regenerate</span>
+    </div>
+
+    <div class="section-label">Applied Settings</div>
+
+    <!-- CROP & ZOOM -->
+    <div class="settings-card">
+      <div class="settings-card-title">Crop &amp; Zoom</div>
+      <div class="settings-row">
+        <span class="settings-key">crop_zoom</span>
+        <span class="settings-val" id="sv-zoom">—</span>
+        <div class="edit-slider-wrap" id="ed-zoom-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-zoom" min="100" max="130" step="1" value="115"
+                 oninput="sliderLive('ed-zoom','ed-zoom-val','%')">
+          <span class="edit-slider-val" id="ed-zoom-val">115%</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">watermark</span>
+        <span class="settings-val" id="sv-wm">—</span>
+      </div>
+    </div>
+
+    <!-- HOOK -->
+    <div class="settings-card">
+      <div class="settings-card-title">Hook</div>
+      <div class="settings-row">
+        <span class="settings-key">enabled</span>
+        <span class="settings-val" id="sv-hook">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">hook_text</span>
+        <span class="settings-val" id="sv-hooktext" title="">—</span>
+        <input class="edit-input" id="ed-hooktext" style="display:none;" placeholder="Hook text…">
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">duration</span>
+        <span class="settings-val" id="sv-hookdur">—</span>
+        <div class="edit-slider-wrap" id="ed-hookdur-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-hookdur" min="0.5" max="5" step="0.5" value="1.5"
+                 oninput="sliderLive('ed-hookdur','ed-hookdur-val','s')">
+          <span class="edit-slider-val" id="ed-hookdur-val">1.5s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLOW MOTION -->
+    <div class="settings-card">
+      <div class="settings-card-title">Slow Motion</div>
+      <div class="settings-row">
+        <span class="settings-key">speed</span>
+        <span class="settings-val" id="sv-slow">—</span>
+        <div class="edit-slider-wrap" id="ed-slow-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-slow" min="0.3" max="1.5" step="0.05" value="0.7"
+                 oninput="sliderLive('ed-slow','ed-slow-val','x')">
+          <span class="edit-slider-val" id="ed-slow-val">0.7x</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">start (sec)</span>
+        <span class="settings-val" id="sv-slowstart">—</span>
+        <input class="edit-input" id="ed-slowstart" style="display:none;" placeholder="seconds" type="number" min="0">
+      </div>
+    </div>
+
+    <!-- COLOR GRADE -->
+    <div class="settings-card">
+      <div class="settings-card-title">Color Grade</div>
+      <div class="settings-row">
+        <span class="settings-key">brightness</span>
+        <span class="settings-val" id="sv-bright">—</span>
+        <div class="edit-slider-wrap" id="ed-bright-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-bright" min="-20" max="20" step="1" value="5"
+                 oninput="sliderLive('ed-bright','ed-bright-val','',true)">
+          <span class="edit-slider-val" id="ed-bright-val">+5</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">contrast</span>
+        <span class="settings-val" id="sv-contrast">—</span>
+        <div class="edit-slider-wrap" id="ed-contrast-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-contrast" min="-20" max="20" step="1" value="15"
+                 oninput="sliderLive('ed-contrast','ed-contrast-val','',true)">
+          <span class="edit-slider-val" id="ed-contrast-val">+15</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">saturation</span>
+        <span class="settings-val" id="sv-sat">—</span>
+        <div class="edit-slider-wrap" id="ed-sat-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-sat" min="-20" max="20" step="1" value="-10"
+                 oninput="sliderLive('ed-sat','ed-sat-val','',true)">
+          <span class="edit-slider-val" id="ed-sat-val">-10</span>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">warmth</span>
+        <span class="settings-val" id="sv-warmth">—</span>
+        <div class="edit-slider-wrap" id="ed-warmth-wrap" style="display:none;">
+          <input type="range" class="edit-slider" id="ed-warmth" min="-20" max="20" step="1" value="10"
+                 oninput="sliderLive('ed-warmth','ed-warmth-val','',true)">
+          <span class="edit-slider-val" id="ed-warmth-val">+10</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAT GRAPHIC -->
+    <div class="settings-card">
+      <div class="settings-card-title">Stat Graphic</div>
+      <div class="settings-row">
+        <span class="settings-key">text</span>
+        <span class="settings-val" id="sv-stat">—</span>
+        <input class="edit-input" id="ed-stat" style="display:none;" placeholder="Stat text…">
+      </div>
+    </div>
+
+    <!-- HANDLE & END CARD -->
+    <div class="settings-card">
+      <div class="settings-card-title">Handle &amp; End Card</div>
+      <div class="settings-row">
+        <span class="settings-key">handle</span>
+        <span class="settings-val" id="sv-handle">—</span>
+        <input class="edit-input" id="ed-handle" style="display:none;" placeholder="@handle">
+      </div>
+      <div class="settings-row">
+        <span class="settings-key">end_card</span>
+        <span class="settings-val" id="sv-end">—</span>
+        <input class="edit-input" id="ed-endcard" style="display:none;" placeholder="End card text…">
+      </div>
+    </div>
+
+    <!-- Edit actions -->
+    <div class="edit-actions" id="editActions" style="display:none;">
+      <button class="btn-apply-changes" onclick="applyChanges()">✓ Apply Changes</button>
+      <button class="btn-reset-changes" onclick="resetChanges()">↺ Reset</button>
+    </div>
+    <button class="btn-gen-again" id="btnGenAgain" onclick="generateAgain()">
+      🔄 Generate Again with Changes
+    </button>
+
+    <!-- Modified diff -->
+    <div class="modified-diff" id="modifiedDiff">
+      <div class="modified-diff-title">Modified Settings</div>
+      <div id="diffList"></div>
+    </div>
+
+    <!-- Effects -->
+    <div class="section-label" style="margin-top:20px;">Effects</div>
+    <div class="settings-card">
+      <!-- BUG FIX 7: all toggles wired with IDs that collectOverrides() reads -->
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🔴</span> Stat shake</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-shake"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🎬</span> Hook screen</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-hook"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🏷️</span> Handle overlay</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-handle"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">⏱️</span> Slow motion</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-slow"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">📝</span> Subtitles</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-sub"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🎭</span> End card</span>
+        <label class="toggle"><input type="checkbox" checked id="fx-end"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🔍</span> Dynamic zoom</span>
+        <label class="toggle"><input type="checkbox" id="fx-dynzoom"><span class="toggle-track"></span></label>
+      </div>
+      <div class="effect-toggle">
+        <span class="effect-name"><span class="effect-icon">🎵</span> Audio enhance</span>
+        <label class="toggle"><input type="checkbox" id="fx-audio"><span class="toggle-track"></span></label>
+      </div>
+    </div>
+
+  </div><!-- /right -->
+
+</div><!-- /layout -->
+
+<div class="toast" id="toast"></div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirmTitle">Are you sure?</div>
+    <div class="confirm-msg"   id="confirmMsg">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn-confirm-yes" id="confirmYes">Yes</button>
+      <button class="btn-confirm-no"  onclick="closeConfirm()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let jobId            = null;
+let pollTimer        = null;
+let parseTimer       = null;
+let estimateTimer    = null;
+let currentProfile   = 'balanced';
+let currentFont      = 'bold';
+let editModeActive   = false;
+let baseSettings     = {};
+let modifiedSettings = {};
+let confirmCallback  = null;
+
+// ═══════════════════════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════════════════════
+function toggleTheme() { document.body.classList.toggle('light'); }
+
+// ═══════════════════════════════════════════════════════════
+//  FONT
+// ═══════════════════════════════════════════════════════════
+function setFont(f) {
+  currentFont = f;
+  document.querySelectorAll('.font-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().trim() === f);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER PROFILE
+// ═══════════════════════════════════════════════════════════
+function setProfile(p) {
+  currentProfile = p;
+  ['fast','balanced','quality'].forEach(k =>
+    document.getElementById('prof-'+k).classList.toggle('active', k === p));
+  if (p === 'fast') document.getElementById('chkPreviewMode').checked = false;
+  fetchEstimate();
+}
+function onPreviewToggle() {
+  if (document.getElementById('chkPreviewMode').checked) {
+    currentProfile = 'fast';
+    ['fast','balanced','quality'].forEach(k =>
+      document.getElementById('prof-'+k).classList.toggle('active', k === 'fast'));
+  }
+  fetchEstimate();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ESTIMATE
+// ═══════════════════════════════════════════════════════════
+function fetchEstimate() {
+  if (!jobId) return;
+  clearTimeout(estimateTimer);
+  estimateTimer = setTimeout(async () => {
+    try {
+      const r = await fetch('/estimate', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          job_id: jobId,
+          tutorial: document.getElementById('tutorialBox').value.trim(),
+          overrides: { render_profile: currentProfile,
+                       preview_mode: document.getElementById('chkPreviewMode').checked }
+        })
+      });
+      const d = await r.json();
+      if (d.estimate_label) {
+        document.getElementById('estimateBox').style.display  = 'flex';
+        document.getElementById('estimateLabel').textContent  = 'Est. ' + d.estimate_label;
+        document.getElementById('estimateTip').textContent    = d.tips?.[0] || '';
+      }
+    } catch(e) {}
+  }, 500);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UPLOAD — BUG FIX 3: drag/drop fully wired
+// ═══════════════════════════════════════════════════════════
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) uploadFile(f);
+  else showToast('Please drop a video file', 'error');
+}
+
+function handleFileSelect(input) {
+  if (input.files[0]) uploadFile(input.files[0]);
+}
+
+// BUG FIX 3: Replace — uses dedicated handler, shows confirm, then uploads
+function handleReplaceSelect(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  // Reset input so same file can be selected again
+  input.value = '';
+  if (jobId) {
+    showConfirm(
+      'Replace video?',
+      `Replace with "${file.name}"? Current settings and preview will be cleared.`,
+      () => doReplaceUpload(file)
+    );
+  } else {
+    uploadFile(file);
+  }
+}
+
+async function doReplaceUpload(file) {
+  // Delete previous job server-side
+  if (jobId) {
+    try {
+      await fetch('/remove_video', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({job_id: jobId})
+      });
+    } catch(e) {}
+  }
+  // Reset all state first
+  hardResetState();
+  // Upload new file
+  uploadFile(file);
+}
+
+async function uploadFile(file) {
+  if (!file.type.startsWith('video/')) {
+    showToast('Please select a video file', 'error');
+    return;
+  }
+  setHeader('Uploading…');
+  document.getElementById('uploadEmptyHint').style.display = 'none';
+  document.getElementById('btnGenerate').disabled = true;
+
+  const fd = new FormData();
+  fd.append('video', file);
+  try {
+    const r = await fetch('/upload', { method:'POST', body:fd });
+    const d = await r.json();
+    if (d.error) { showToast('Upload failed: ' + d.error, 'error'); return; }
+
+    jobId = d.job_id;
+    document.getElementById('uploadSuccess').textContent =
+      `✓ ${file.name}  (${(file.size/1024/1024).toFixed(1)} MB)  job: ${jobId}`;
+    document.getElementById('uploadSuccess').style.display = 'block';
+    document.getElementById('uploadActions').style.display = 'flex';
+    document.getElementById('btnRemoveVideo').style.display = 'block';
+    document.getElementById('btnReplaceVideo').style.display = 'block';
+    document.getElementById('btnGenerate').disabled = false;
+    setHeader('Uploaded — ready');
+    showToast('✓ Video uploaded!');
+    exitEditMode();
+    fetchEstimate();
+  } catch(e) {
+    showToast('Upload error: ' + e.message, 'error');
+    document.getElementById('btnGenerate').disabled = false;
+  }
+}
+
+// ── BUG FIX 3: Remove — async, waits for server, then resets UI ──
+function confirmRemoveVideo() {
+  showConfirm(
+    '🗑 Remove video?',
+    'Delete the uploaded video, clear preview, and reset all settings.',
+    async () => {
+      if (jobId) {
+        try {
+          await fetch('/remove_video', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({job_id: jobId})
+          });
+        } catch(e) {}
+      }
+      hardResetState();
+      showToast('Video removed');
+    }
+  );
+}
+
+// Complete hard reset of all client-side state
+function hardResetState() {
+  clearInterval(pollTimer);
+  jobId            = null;
+  baseSettings     = {};
+  modifiedSettings = {};
+  currentProfile   = 'balanced';
+  currentFont      = 'bold';
+
+  // Upload zone
+  document.getElementById('uploadSuccess').style.display  = 'none';
+  document.getElementById('uploadSuccess').textContent    = '';
+  document.getElementById('uploadEmptyHint').style.display = 'block';
+  document.getElementById('uploadActions').style.display  = 'none';
+  document.getElementById('btnRemoveVideo').style.display = 'none';
+  document.getElementById('btnReplaceVideo').style.display= 'none';
+  // Reset file inputs
+  document.getElementById('videoInput').value   = '';
+  document.getElementById('replaceInput').value = '';
+
+  // Preview
+  const vid = document.getElementById('previewVideo');
+  vid.pause();
+  vid.removeAttribute('src');
+  vid.load();
+  vid.style.display = 'none';
+  document.getElementById('previewPlaceholder').style.display   = 'flex';
+  document.getElementById('renderingPlaceholder').style.display = 'none';
+
+  // Progress
+  document.getElementById('progressSection').style.display = 'none';
+  document.getElementById('stepLog').style.display         = 'none';
+  document.getElementById('stepLog').innerHTML             = '';
+  document.getElementById('btnDownload').style.display     = 'none';
+
+  // Estimate
+  document.getElementById('estimateBox').style.display = 'none';
+  document.getElementById('idleState').style.display   = 'block';
+
+  // Generate button
+  document.getElementById('btnGenerate').disabled     = true;
+  document.getElementById('btnGenerate').textContent  = '▶ Generate Reel';
+
+  // Profile buttons
+  setProfile('balanced');
+
+  // Edit mode
+  exitEditMode();
+  clearSettingsPanel();
+  setHeader('Ready');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BUG FIX 6: RESET EDITOR — full reset of left panel fields
+// ═══════════════════════════════════════════════════════════
+function confirmResetEditor() {
+  showConfirm(
+    '↺ Reset Editor?',
+    'Clear tutorial, overrides, and all settings. Uploaded video is kept.',
+    () => {
+      // Clear tutorial + overrides
+      document.getElementById('tutorialBox').value = '';
+      document.getElementById('ovHandle').value    = '';
+      document.getElementById('ovHook').value      = '';
+      document.getElementById('ovStat').value      = '';
+      document.getElementById('ovEnd').value       = '';
+      document.getElementById('parsePreview').style.display = 'none';
+      document.getElementById('hookSuggestions').style.display = 'none';
+      document.getElementById('hookTopicInput').value = '';
+
+      // BUG FIX 6: reset ALL effect toggles to defaults
+      document.getElementById('fx-shake').checked    = true;
+      document.getElementById('fx-hook').checked     = true;
+      document.getElementById('fx-handle').checked   = true;
+      document.getElementById('fx-slow').checked     = true;
+      document.getElementById('fx-sub').checked      = true;
+      document.getElementById('fx-end').checked      = true;
+      document.getElementById('fx-dynzoom').checked  = false;
+      document.getElementById('fx-audio').checked    = false;
+
+      // Reset render profile to balanced
+      setProfile('balanced');
+      document.getElementById('chkPreviewMode').checked = false;
+
+      // Reset font to bold
+      setFont('bold');
+
+      // Reset edit sliders to defaults
+      resetSlidersToDefaults();
+
+      // Exit edit mode and clear panel
+      exitEditMode();
+      clearSettingsPanel();
+      document.getElementById('estimateBox').style.display = 'none';
+
+      showToast('Editor reset to defaults');
+    }
+  );
+}
+
+function resetSlidersToDefaults() {
+  const defaults = {
+    'ed-zoom':     115,
+    'ed-hookdur':  1.5,
+    'ed-slow':     0.7,
+    'ed-bright':   5,
+    'ed-contrast': 15,
+    'ed-sat':      -10,
+    'ed-warmth':   10,
+  };
+  for (const [id, val] of Object.entries(defaults)) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+  // Update labels
+  sliderLive('ed-zoom',     'ed-zoom-val',     '%');
+  sliderLive('ed-hookdur',  'ed-hookdur-val',  's');
+  sliderLive('ed-slow',     'ed-slow-val',     'x');
+  sliderLive('ed-bright',   'ed-bright-val',   '', true);
+  sliderLive('ed-contrast', 'ed-contrast-val', '', true);
+  sliderLive('ed-sat',      'ed-sat-val',      '', true);
+  sliderLive('ed-warmth',   'ed-warmth-val',   '', true);
+
+  // Clear text inputs
+  ['ed-hooktext','ed-slowstart','ed-stat','ed-handle','ed-endcard']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BUG FIX 4: AI HOOK GENERATOR — proper async with fallback
+// ═══════════════════════════════════════════════════════════
+async function generateHooks() {
+  const topic = (document.getElementById('hookTopicInput').value || '').trim();
+  const box   = document.getElementById('hookSuggestions');
+  const btn   = document.getElementById('btnGenHook');
+
+  btn.textContent = '⏳';
+  btn.disabled    = true;
+  box.innerHTML   = '<div class="hook-suggestion-item" style="color:#666;">Generating hooks…</div>';
+  box.style.display = 'block';
+
+  try {
+    const r = await fetch('/hook_suggest', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ topic: topic })
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+
+    if (!d.hooks || d.hooks.length === 0) {
+      box.innerHTML = '<div class="hook-suggestion-item" style="color:#666;">No hooks generated.</div>';
+      return;
+    }
+
+    box.innerHTML = '';
+    d.hooks.forEach(h => {
+      const el       = document.createElement('div');
+      el.className   = 'hook-suggestion-item';
+      el.textContent = h;
+      el.onclick     = () => {
+        document.getElementById('ovHook').value = h;
+        box.style.display = 'none';
+        showToast('✓ Hook inserted into override field');
+      };
+      box.appendChild(el);
+    });
+
+    // Add "use in tutorial" shortcut at bottom
+    const addBtn       = document.createElement('div');
+    addBtn.className   = 'hook-suggestion-item';
+    addBtn.style.color = 'var(--gold)';
+    addBtn.style.fontWeight = '700';
+    addBtn.textContent = '▲ Click a hook above to use it';
+    box.appendChild(addBtn);
+
+  } catch(e) {
+    box.innerHTML = `<div class="hook-suggestion-item" style="color:var(--accent);">Error: ${e.message}</div>`;
+  } finally {
+    btn.textContent = '✨ Generate';
+    btn.disabled    = false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TUTORIAL PARSE PREVIEW (debounced)
+// ═══════════════════════════════════════════════════════════
+function onTutorialInput() {
+  clearTimeout(parseTimer);
+  parseTimer = setTimeout(fetchParsePreview, 700);
+  fetchEstimate();
+}
+
+async function fetchParsePreview() {
+  const tutorial = document.getElementById('tutorialBox').value.trim();
+  if (!tutorial) { document.getElementById('parsePreview').style.display = 'none'; return; }
+  try {
+    const r = await fetch('/parse_preview', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({tutorial})
+    });
+    const s = await r.json();
+    renderParseChips(s);
+    if (!editModeActive) updateSettingsPanel(s);
+  } catch(e) {}
+}
+
+function renderParseChips(s) {
+  const keys = [
+    ['crop_zoom',       v => Math.round(v*100)+'%'],
+    ['hook_enabled',    v => v ? 'ON' : 'OFF'],
+    ['hook_text',       v => (v||'—').substring(0,16)+'…'],
+    ['slowmo_speed',    v => v+'x'],
+    ['slowmo_enabled',  v => v ? 'ON' : 'OFF'],
+    ['brightness',      v => (v>0?'+':'')+v],
+    ['contrast',        v => (v>0?'+':'')+v],
+    ['saturation',      v => (v>0?'+':'')+v],
+    ['warmth',          v => (v>0?'+':'')+v],
+    ['subtitles_enabled', v => v ? 'ON' : 'OFF'],
+    ['stat_text',       v => (v||'—').substring(0,14)+'…'],
+    ['handle',          v => v||'—'],
+    ['end_card_enabled',v => v ? 'ON' : 'OFF'],
+    ['dynamic_zoom',    v => v ? 'ON' : 'OFF'],
+    ['audio_enhanced',  v => v ? 'ON' : 'OFF'],
+    ['scene_detection', v => v ? 'ON' : 'OFF'],
+  ];
+  const grid = document.getElementById('parseGrid');
+  grid.innerHTML = '';
+  keys.forEach(([k, fmt]) => {
+    const v = s[k];
+    if (v === undefined || v === null || v === '') return;
+    const chip = document.createElement('div');
+    chip.className = 'parse-chip';
+    chip.innerHTML = `<span class="parse-chip-key">${k}</span>
+                      <span class="parse-chip-val" title="${v}">${fmt(v)}</span>`;
+    grid.appendChild(chip);
+  });
+  document.getElementById('parsePreview').style.display = grid.children.length ? 'block' : 'none';
+}
+
+function updateSettingsPanel(s) {
+  if (editModeActive) return;
+  const sv = (id, val, cls) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = val;
+    el.className   = 'settings-val' + (cls ? ' '+cls : '');
+    el.title       = val; // tooltip for truncated text
+  };
+  sv('sv-zoom',     Math.round((s.crop_zoom||1.15)*100)+'%');
+  sv('sv-wm',       s.crop_watermark ? 'crop out' : 'keep', s.crop_watermark?'on':'');
+  sv('sv-hook',     s.hook_enabled ? 'YES':'NO', s.hook_enabled?'on':'off');
+  sv('sv-hooktext', (s.hook_text||'No text detected').substring(0,22));
+  sv('sv-hookdur',  (s.hook_duration||1.5)+'s');
+  sv('sv-slow',     (s.slowmo_speed||0.7)+'x', s.slowmo_enabled?'on':'off');
+  sv('sv-slowstart',(s.slowmo_start||0)+'s');
+  sv('sv-bright',   (s.brightness>=0?'+':'')+s.brightness);
+  sv('sv-contrast', (s.contrast>=0?'+':'')+s.contrast);
+  sv('sv-sat',      (s.saturation>=0?'+':'')+s.saturation);
+  sv('sv-warmth',   (s.warmth>=0?'+':'')+s.warmth);
+  sv('sv-stat',     (s.stat_text||'No text detected').substring(0,22));
+  sv('sv-handle',   s.handle||'No text detected');
+  sv('sv-end',      s.end_card_enabled ? (s.end_card_text||'Yes').substring(0,18):'No text detected',
+                    s.end_card_enabled?'on':'off');
+}
+
+function clearSettingsPanel() {
+  ['sv-zoom','sv-wm','sv-hook','sv-hooktext','sv-hookdur',
+   'sv-slow','sv-slowstart','sv-bright','sv-contrast','sv-sat','sv-warmth',
+   'sv-stat','sv-handle','sv-end'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = '—'; el.className = 'settings-val'; el.title = ''; }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BUG FIX 7: collectOverrides — ALL toggles properly wired
+// ═══════════════════════════════════════════════════════════
+function collectOverrides() {
+  const ov = {};
+
+  // Text overrides
+  const h = document.getElementById('ovHandle').value.trim();
+  const hk= document.getElementById('ovHook').value.trim();
+  const st= document.getElementById('ovStat').value.trim();
+  const en= document.getElementById('ovEnd').value.trim();
+  if (h)  { ov['handle'] = h; ov['handle_enabled'] = true; }
+  if (hk) { ov['hook_text'] = hk; ov['hook_enabled'] = true; }
+  if (st) { ov['stat_text'] = st; ov['stat_enabled'] = true; }
+  if (en) { ov['end_card_text'] = en; ov['end_card_enabled'] = true; }
+
+  // Effect toggles — all 8 wired
+  ov['stat_shake']       = document.getElementById('fx-shake').checked;
+  ov['hook_enabled']     = hk ? true : document.getElementById('fx-hook').checked;
+  ov['handle_enabled']   = h  ? true : document.getElementById('fx-handle').checked;
+  ov['slowmo_enabled']   = document.getElementById('fx-slow').checked;
+  ov['subtitles_enabled']= document.getElementById('fx-sub').checked;
+  ov['end_card_enabled'] = en ? true : document.getElementById('fx-end').checked;
+  ov['dynamic_zoom']     = document.getElementById('fx-dynzoom').checked;
+  ov['audio_enhanced']   = document.getElementById('fx-audio').checked;
+
+  // Render settings
+  ov['render_profile'] = currentProfile;
+  ov['preview_mode']   = document.getElementById('chkPreviewMode').checked;
+  ov['font_style']     = currentFont;
+
+  return ov;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GENERATE
+// ═══════════════════════════════════════════════════════════
+async function generate() {
+  if (!jobId) { showToast('Upload a video first', 'error'); return; }
+
+  const overrides = collectOverrides();
+  const tutorial  = document.getElementById('tutorialBox').value.trim();
+
+  startRenderUI('Generating reel…');
+  exitEditMode();
+
+  try {
+    const r = await fetch('/generate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ job_id:jobId, tutorial, overrides })
+    });
+    const d = await r.json();
+    if (d.error) { showToast('Error: '+d.error,'error'); endRenderUI(); return; }
+    if (d.settings) { baseSettings = d.settings; updateSettingsPanel(d.settings); }
+    startPolling();
+  } catch(e) {
+    showToast('Generate error: '+e.message,'error');
+    endRenderUI();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INTERACTIVE APPLIED SETTINGS
+// ═══════════════════════════════════════════════════════════
+function enterEditMode(settings) {
+  editModeActive   = true;
+  modifiedSettings = {};
+  if (settings) baseSettings = settings;
+
+  document.getElementById('editModeBanner').classList.add('show');
+  document.getElementById('editActions').style.display = 'flex';
+  document.getElementById('btnGenAgain').style.display = 'block';
+
+  const bs = baseSettings;
+  setSlider('ed-zoom',     Math.round((bs.crop_zoom||1.15)*100), 'ed-zoom-val',     '%');
+  document.getElementById('ed-hooktext').value          = bs.hook_text    || '';
+  setSlider('ed-hookdur',  bs.hook_duration||1.5,               'ed-hookdur-val',  's');
+  setSlider('ed-slow',     bs.slowmo_speed||0.7,                'ed-slow-val',     'x');
+  document.getElementById('ed-slowstart').value         = bs.slowmo_start || 0;
+  setSlider('ed-bright',   bs.brightness||0,                    'ed-bright-val',   '',true);
+  setSlider('ed-contrast', bs.contrast||0,                      'ed-contrast-val', '',true);
+  setSlider('ed-sat',      bs.saturation||0,                    'ed-sat-val',      '',true);
+  setSlider('ed-warmth',   bs.warmth||0,                        'ed-warmth-val',   '',true);
+  document.getElementById('ed-stat').value              = bs.stat_text    || '';
+  document.getElementById('ed-handle').value            = bs.handle       || '';
+  document.getElementById('ed-endcard').value           = bs.end_card_text|| '';
+
+  showEditInputs(true);
+}
+
+function exitEditMode() {
+  editModeActive   = false;
+  modifiedSettings = {};
+  document.getElementById('editModeBanner').classList.remove('show');
+  document.getElementById('editActions').style.display   = 'none';
+  document.getElementById('btnGenAgain').style.display   = 'none';
+  document.getElementById('modifiedDiff').style.display  = 'none';
+  showEditInputs(false);
+}
+
+function showEditInputs(show) {
+  const editEls   = ['ed-zoom-wrap','ed-hooktext','ed-hookdur-wrap','ed-slow-wrap',
+                     'ed-slowstart','ed-bright-wrap','ed-contrast-wrap','ed-sat-wrap',
+                     'ed-warmth-wrap','ed-stat','ed-handle','ed-endcard'];
+  const staticEls = ['sv-zoom','sv-hooktext','sv-hookdur','sv-slow','sv-slowstart',
+                     'sv-bright','sv-contrast','sv-sat','sv-warmth','sv-stat','sv-handle','sv-end'];
+  editEls.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!show) { el.style.display = 'none'; return; }
+    el.style.display = (el.tagName === 'DIV') ? 'flex' : 'block';
+  });
+  staticEls.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? 'none' : '';
+  });
+}
+
+function setSlider(id, val, labelId, suffix, signed) {
+  const el = document.getElementById(id);
+  const lb = document.getElementById(labelId);
+  if (!el || !lb) return;
+  el.value = val;
+  const n  = parseFloat(val);
+  lb.textContent = signed ? (n>=0?'+'+n:''+n) : n+suffix;
+}
+
+function sliderLive(sliderId, labelId, suffix, signed) {
+  const el = document.getElementById(sliderId);
+  const lb = document.getElementById(labelId);
+  if (!el || !lb) return;
+  const n  = parseFloat(el.value);
+  lb.textContent = signed ? (n>=0?'+'+n:''+n) : n+suffix;
+  buildModifiedDiff();
+}
+
+function applyChanges() {
+  modifiedSettings = collectEditValues();
+  buildModifiedDiff();
+  showToast('✓ Changes applied — click Generate Again');
+}
+
+function resetChanges() {
+  modifiedSettings = {};
+  enterEditMode(baseSettings);
+  document.getElementById('modifiedDiff').style.display = 'none';
+  showToast('Reset to generated values');
+}
+
+function collectEditValues() {
+  const m = {};
+  const zoom = parseFloat(document.getElementById('ed-zoom')?.value||115);
+  m['crop_zoom']     = zoom / 100;
+  m['hook_text']     = document.getElementById('ed-hooktext')?.value.trim() || baseSettings.hook_text;
+  m['hook_duration'] = parseFloat(document.getElementById('ed-hookdur')?.value||1.5);
+  m['slowmo_speed']  = parseFloat(document.getElementById('ed-slow')?.value||0.7);
+  const ss = document.getElementById('ed-slowstart')?.value;
+  if (ss !== '') m['slowmo_start'] = parseInt(ss||0);
+  m['brightness']    = parseInt(document.getElementById('ed-bright')?.value||0);
+  m['contrast']      = parseInt(document.getElementById('ed-contrast')?.value||0);
+  m['saturation']    = parseInt(document.getElementById('ed-sat')?.value||0);
+  m['warmth']        = parseInt(document.getElementById('ed-warmth')?.value||0);
+  const st = document.getElementById('ed-stat')?.value.trim();
+  if (st)  m['stat_text']     = st;
+  const hd = document.getElementById('ed-handle')?.value.trim();
+  if (hd)  m['handle']        = hd;
+  const ec = document.getElementById('ed-endcard')?.value.trim();
+  if (ec)  m['end_card_text'] = ec;
+  return m;
+}
+
+function buildModifiedDiff() {
+  const live    = collectEditValues();
+  const changes = [];
+  for (const [k, v] of Object.entries(live)) {
+    const old = baseSettings[k];
+    if (old !== undefined && Math.abs(parseFloat(v) - parseFloat(old)) > 0.001 ||
+        (typeof v === 'string' && v !== (old||''))) {
+      changes.push(`${k}: ${old} → ${v}`);
+    }
+  }
+  const diffList = document.getElementById('diffList');
+  const diffBox  = document.getElementById('modifiedDiff');
+  if (!changes.length) { diffBox.style.display = 'none'; return; }
+  diffList.innerHTML = '';
+  changes.forEach(c => {
+    const el = document.createElement('div');
+    el.className   = 'diff-item';
+    el.textContent = c;
+    diffList.appendChild(el);
+  });
+  diffBox.style.display = 'block';
+}
+
+async function generateAgain() {
+  if (!jobId) { showToast('No video uploaded', 'error'); return; }
+  if (!Object.keys(modifiedSettings).length) applyChanges();
+
+  startRenderUI('Applying updated settings…');
+
+  try {
+    const r = await fetch('/regenerate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ job_id:jobId, modified_settings:modifiedSettings })
+    });
+    const d = await r.json();
+    if (d.error) { showToast('Error: '+d.error,'error'); endRenderUI(); return; }
+    if (d.settings) { baseSettings = d.settings; updateSettingsPanel(d.settings); }
+    exitEditMode();
+    startPolling();
+  } catch(e) {
+    showToast('Regenerate error: '+e.message,'error');
+    endRenderUI();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER UI STATE
+// ═══════════════════════════════════════════════════════════
+function startRenderUI(msg) {
+  document.getElementById('btnGenerate').disabled               = true;
+  document.getElementById('btnDownload').style.display          = 'none';
+  document.getElementById('previewVideo').style.display         = 'none';
+  document.getElementById('previewPlaceholder').style.display   = 'none';
+  document.getElementById('renderingPlaceholder').style.display = 'flex';
+  document.getElementById('renderingText').textContent          = msg || 'Rendering…';
+  document.getElementById('renderingSub').textContent           = 'UI stays responsive — processing in background';
+  document.getElementById('progressSection').style.display      = 'block';
+  document.getElementById('stepLog').style.display              = 'block';
+  document.getElementById('idleState').style.display            = 'none';
+  document.getElementById('stepLog').innerHTML                  = '';
+  setProgress(0, 'Sending to backend…');
+  setHeader('Generating…');
+}
+
+function endRenderUI() {
+  document.getElementById('btnGenerate').disabled               = false;
+  document.getElementById('renderingPlaceholder').style.display = 'none';
+  document.getElementById('previewPlaceholder').style.display   = 'flex';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  POLLING
+// ═══════════════════════════════════════════════════════════
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(pollStatus, 1000);
+}
+
+async function pollStatus() {
+  if (!jobId) return;
+  try {
+    const r = await fetch('/status/' + jobId);
+    const d = await r.json();
+
+    setProgress(d.progress||0, d.message||'…');
+    const rt = document.getElementById('renderingText');
+    const rs = document.getElementById('renderingSub');
+    if (rt && d.message) rt.textContent = d.message;
+    if (rs) rs.textContent = `${d.progress||0}% complete`;
+
+    const log = document.getElementById('stepLog');
+    log.innerHTML = '';
+    (d.steps||[]).forEach((s, i) => {
+      const el = document.createElement('div');
+      el.className   = 'log-entry ' + (i === (d.steps.length-1) ? 'active' : 'done');
+      el.textContent = s;
+      log.appendChild(el);
+    });
+    log.scrollTop = log.scrollHeight;
+
+    if      (d.status === 'done')  { clearInterval(pollTimer); onDone(d.output_file, d.settings); }
+    else if (d.status === 'error') { clearInterval(pollTimer); onError(d.message); }
+  } catch(e) {}
+}
+
+function onDone(outputFile, settings) {
+  setProgress(100, '✅ Reel ready!');
+  setHeader('Done!');
+  showToast('🚀 Reel is ready!');
+
+  document.getElementById('renderingPlaceholder').style.display = 'none';
+  document.getElementById('previewPlaceholder').style.display   = 'none';
+  const vid = document.getElementById('previewVideo');
+  vid.src   = '/preview/' + jobId + '?t=' + Date.now();
+  vid.style.display = 'block';
+  vid.load();
+
+  document.getElementById('btnDownload').style.display  = 'block';
+  document.getElementById('btnGenerate').disabled       = false;
+  document.getElementById('btnGenerate').textContent    = '▶ Generate Again';
+
+  if (settings) baseSettings = settings;
+  enterEditMode(baseSettings);
+  setTimeout(() => showToast('✏️ Applied Settings unlocked for fine-tuning'), 800);
+}
+
+function onError(msg) {
+  setProgress(0, msg||'❌ An error occurred');
+  setHeader('Error');
+  showToast('❌ ' + (msg||'Editing failed'), 'error');
+  document.getElementById('btnGenerate').disabled               = false;
+  document.getElementById('renderingPlaceholder').style.display = 'none';
+  document.getElementById('previewPlaceholder').style.display   = 'flex';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DOWNLOAD
+// ═══════════════════════════════════════════════════════════
+function downloadReel() {
+  if (!jobId) return;
+  window.location.href = '/download/' + jobId;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════════
+function setProgress(pct, msg) {
+  document.getElementById('progressFill').style.width   = pct + '%';
+  document.getElementById('progressPct').textContent    = pct + '%';
+  document.getElementById('progressMsg').textContent    = msg || '';
+  document.getElementById('progressTitle').textContent  =
+    pct >= 100 ? '✅ Complete' : pct === 0 ? 'Waiting…' : 'Processing…';
+}
+
+function setHeader(txt) { document.getElementById('headerStatus').textContent = txt; }
+
+function showToast(msg, type='success') {
+  const t     = document.getElementById('toast');
+  t.textContent      = msg;
+  t.style.background = type === 'error' ? 'var(--accent)' : 'var(--green)';
+  t.style.color      = type === 'error' ? '#fff'          : '#000';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CONFIRM POPUP
+// ═══════════════════════════════════════════════════════════
+function showConfirm(title, msg, onYes) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent   = msg;
+  confirmCallback = onYes;
+  document.getElementById('confirmOverlay').classList.add('show');
+  document.getElementById('confirmYes').onclick = () => {
+    closeConfirm();
+    if (confirmCallback) confirmCallback();
+  };
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  confirmCallback = null;
+}
+document.getElementById('confirmOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeConfirm();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+flask
+moviepy
+pillow
+numpy
+imageio
+imageio-ffmpeg
+proglog
+decorator
+requests

@@ -1,0 +1,45 @@
+ReelForge v2.0 — Applied Settings
+========================================
+
+crop_zoom                : 1.24
+crop_watermark           : True
+remove_borders           : True
+crop_shift_x             : 0.05
+crop_shift_y             : 0.03
+tracking_mode            : center
+hook_enabled             : True
+hook_text                : EDUCATION MINISTER SHOULD RESIGN
+hook_duration            : 1.5
+ai_hook_topic            : 
+subtitles_enabled        : True
+subtitle_style           : white_dark_bar
+caption_style            : standard
+slowmo_enabled           : True
+slowmo_start             : 19
+slowmo_duration          : 4.0
+slowmo_speed             : 0.7
+brightness               : 5
+contrast                 : 15
+saturation               : -10
+warmth                   : 10
+sharpness                : 8
+color_preset             : cinematic
+stat_enabled             : False
+stat_text                : SHAME ON GOVERMENT
+stat_start               : 14.0
+stat_duration            : 2.5
+handle                   : PUBLICINACTION
+handle_enabled           : True
+handle_moving            : False
+end_card_enabled         : True
+end_card_text            : 
+end_card_duration        : 2.0
+scene_detection          : True
+audio_enhanced           : False
+audio_denoise            : False
+audio_normalize          : False
+audio_pitch_var          : False
+font_style               : bold
+render_profile           : fast
+preview_mode             : False
+dynamic_zoom             : False
